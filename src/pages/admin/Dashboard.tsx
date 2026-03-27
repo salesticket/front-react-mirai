@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   ChevronRight,
   MapPin,
+  ClipboardList,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { mockOrders, customerTypeData, type MockOrder } from "@/data/mockData";
