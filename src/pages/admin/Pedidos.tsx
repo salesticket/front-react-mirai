@@ -1,19 +1,20 @@
 import { useState } from "react";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
-import { mockOrders } from "@/data/mockData";
+import { mockOrders, type Order, paymentMethodLabel } from "@/data/mockData";
 import { cn } from "@/lib/utils";
-import { Search, Filter, Bike, ShoppingBag, Clock } from "lucide-react";
+import { Search, Bike, ShoppingBag, Clock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
+import { OrderDetailSheet } from "@/components/admin/OrderDetailSheet";
 
 const statusFilter = ["Todos", "Novos", "Em preparo", "Finalizados", "Cancelados"];
 const statusMap: Record<string, string> = {
   Todos: "all",
   Novos: "new",
   "Em preparo": "preparing",
-  Finalizados: "done",
+  Finalizados: "delivered",
   Cancelados: "canceled",
 };
 
@@ -30,12 +31,18 @@ const ordersByDayData = [
 export default function Pedidos() {
   const [active, setActive] = useState("Todos");
   const [search, setSearch] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [acceptedOrders, setAcceptedOrders] = useState<Set<string>>(new Set());
 
   const filtered = mockOrders.filter((o) => {
     const matchStatus = statusMap[active] === "all" || o.status === statusMap[active];
     const matchSearch = o.number.includes(search) || o.customerName.toLowerCase().includes(search.toLowerCase());
     return matchStatus && matchSearch;
   });
+
+  const handleAccept = (orderId: string) => {
+    setAcceptedOrders((prev) => new Set([...prev, orderId]));
+  };
 
   return (
     <div className="flex flex-col min-h-screen pb-20 md:pb-0">
@@ -71,14 +78,7 @@ export default function Pedidos() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="day" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} />
                 <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "hsl(var(--card))",
-                    border: "1px solid hsl(var(--border))",
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                  }}
-                />
+                <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
                 <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -119,45 +119,70 @@ export default function Pedidos() {
               <p className="text-sm">Nenhum pedido encontrado</p>
             </div>
           )}
-          {filtered.map((order) => (
-            <div key={order.id} className="admin-card p-4 flex flex-col md:flex-row md:items-center gap-3">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-bold text-foreground">{order.number}</span>
-                  <span
-                    className={cn(
-                      "status-badge",
-                      order.status === "new"
-                        ? "status-badge-warning"
-                        : order.status === "preparing"
-                        ? "status-badge-info"
-                        : order.status === "done"
-                        ? "status-badge-success"
-                        : "status-badge-danger"
-                    )}
-                  >
-                    {order.status === "new" ? "Novo" : order.status === "preparing" ? "Em preparo" : order.status === "done" ? "Finalizado" : "Cancelado"}
-                  </span>
-                  <span className="status-badge-neutral">
-                    {order.type === "delivery" ? <><Bike className="w-3 h-3" /> Entrega</> : <><ShoppingBag className="w-3 h-3" /> Retirada</>}
-                  </span>
+          {filtered.map((order) => {
+            const accepted = acceptedOrders.has(order.id);
+            const showValues = accepted || order.status !== "new";
+            return (
+              <div
+                key={order.id}
+                className="admin-card p-4 flex flex-col md:flex-row md:items-center gap-3 cursor-pointer hover:shadow-md transition-shadow"
+                onClick={() => setSelectedOrder(order)}
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-sm font-bold text-foreground">{order.number}</span>
+                    <span
+                      className={cn(
+                        "status-badge",
+                        order.status === "new" ? "status-badge-warning"
+                          : order.status === "preparing" ? "status-badge-info"
+                          : order.status === "delivered" ? "status-badge-success"
+                          : "status-badge-danger"
+                      )}
+                    >
+                      {order.status === "new" ? "Novo" : order.status === "preparing" ? "Em preparo" : order.status === "delivered" ? "Finalizado" : "Cancelado"}
+                    </span>
+                    <span className="status-badge-neutral">
+                      {order.type === "delivery" ? <><Bike className="w-3 h-3" /> Entrega</> : <><ShoppingBag className="w-3 h-3" /> Retirada</>}
+                    </span>
+                    <span className="status-badge-neutral capitalize text-xs">{order.channel}</span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {order.customerName} · {order.items.map((i) => `${i.quantity}× ${i.productName}`).join(", ")}
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">{order.customerName} · {order.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</p>
-              </div>
-              <div className="flex items-center gap-4 text-sm">
-                <div className="flex items-center gap-1 text-muted-foreground">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>há {order.minutesAgo} min</span>
+                <div className="flex items-center gap-4 text-sm">
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>há {order.minutesAgo} min</span>
+                  </div>
+                  {showValues ? (
+                    <>
+                      <span className="font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
+                      <span className={order.payment.status === "approved" ? "status-badge-success" : "status-badge-warning"}>
+                        {order.payment.status === "approved" ? "Pago" : "Pendente"}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-warning">
+                      <AlertTriangle className="w-3 h-3" /> Aceite para ver valores
+                    </span>
+                  )}
                 </div>
-                <span className="font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
-                <span className={order.paymentStatus === "paid" ? "status-badge-success" : "status-badge-warning"}>
-                  {order.paymentStatus === "paid" ? "Pago" : "Pendente"}
-                </span>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
+
+      {/* Order Detail Sheet */}
+      <OrderDetailSheet
+        order={selectedOrder}
+        open={!!selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        accepted={selectedOrder ? acceptedOrders.has(selectedOrder.id) : false}
+        onAccept={handleAccept}
+      />
     </div>
   );
 }

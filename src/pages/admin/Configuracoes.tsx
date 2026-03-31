@@ -1,6 +1,6 @@
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { useRole } from "@/contexts/RoleContext";
-import { Store, Clock, Bell, Shield, Globe, Palette } from "lucide-react";
+import { Store, Clock, Bell, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ const settingSections = [
     icon: Store,
     fields: [
       { label: "Nome do estabelecimento", placeholder: "Açaí da Vila", type: "text" },
+      { label: "Slug", placeholder: "acai-da-vila", type: "text" },
       { label: "Telefone", placeholder: "(11) 99999-9999", type: "text" },
       { label: "Endereço", placeholder: "Rua das Flores, 245", type: "text" },
     ],
@@ -83,7 +84,7 @@ export default function Configuracoes() {
         </div>
 
         {/* Super admin only */}
-        {role === "super_admin" && (
+        {role === "ADMIN" && (
           <div className="admin-card p-5 border-primary/20">
             <div className="flex items-center gap-2 mb-4">
               <Shield className="w-4 h-4 text-primary" />

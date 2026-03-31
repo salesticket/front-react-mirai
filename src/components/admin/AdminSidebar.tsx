@@ -27,15 +27,36 @@ const superAdminItems = [
   { label: "Configurações", icon: Settings, path: "/admin/configuracoes" },
 ];
 
-export function AdminSidebar() {
+const painelNavItems = [
+  { label: "Tela Inicial", icon: LayoutDashboard, path: "/painel" },
+  { label: "Pedidos", icon: ClipboardList, path: "/painel/pedidos" },
+  { label: "Cardápio", icon: UtensilsCrossed, path: "/painel/cardapio" },
+  { label: "Financeiro", icon: DollarSign, path: "/painel/financeiro" },
+  { label: "Configurações", icon: Settings, path: "/painel/configuracoes" },
+];
+
+interface AdminSidebarProps {
+  variant?: "admin" | "painel";
+}
+
+export function AdminSidebar({ variant = "admin" }: AdminSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { role } = useRole();
 
-  const isActive = (path: string) =>
-    path === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(path);
+  const basePath = variant === "painel" ? "/painel" : "/admin";
 
-  const navItems = role === "super_admin" ? [...mainNavItems, ...superAdminItems] : mainNavItems;
+  const isActive = (path: string) =>
+    path === basePath ? location.pathname === basePath : location.pathname.startsWith(path);
+
+  let navItems: typeof mainNavItems;
+  if (variant === "painel") {
+    navItems = painelNavItems;
+  } else {
+    navItems = role === "ADMIN" ? [...mainNavItems, ...superAdminItems] : mainNavItems;
+  }
+
+  const brandLabel = variant === "painel" ? "Painel" : "FoodAdmin";
 
   return (
     <aside
@@ -52,7 +73,7 @@ export function AdminSidebar() {
           </div>
           {!collapsed && (
             <span className="text-base font-semibold text-foreground truncate">
-              FoodAdmin
+              {brandLabel}
             </span>
           )}
         </div>

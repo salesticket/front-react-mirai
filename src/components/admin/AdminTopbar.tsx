@@ -1,13 +1,15 @@
-import { Moon, Sun, Bell, ChevronDown } from "lucide-react";
+import { Moon, Sun, Bell, ChevronDown, Volume2, VolumeX } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useRole } from "@/contexts/RoleContext";
 import { Button } from "@/components/ui/button";
 
 interface AdminTopbarProps {
   title: string;
+  muted?: boolean;
+  onToggleMute?: () => void;
 }
 
-export function AdminTopbar({ title }: AdminTopbarProps) {
+export function AdminTopbar({ title, muted, onToggleMute }: AdminTopbarProps) {
   const { theme, toggleTheme } = useTheme();
   const { role, setRole, restaurantName } = useRole();
 
@@ -20,12 +22,19 @@ export function AdminTopbar({ title }: AdminTopbarProps) {
       <div className="flex items-center gap-2">
         {/* Role switcher (demo) */}
         <button
-          onClick={() => setRole(role === "super_admin" ? "restaurant_owner" : "super_admin")}
+          onClick={() => setRole(role === "ADMIN" ? "SELLER" : "ADMIN")}
           className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-secondary text-secondary-foreground hover:bg-accent transition-colors"
         >
-          <span>{role === "super_admin" ? "Super Admin" : restaurantName}</span>
+          <span>{role === "ADMIN" ? "Super Admin" : restaurantName}</span>
           <ChevronDown className="w-3 h-3" />
         </button>
+
+        {/* Sound mute toggle */}
+        {onToggleMute && (
+          <Button variant="ghost" size="icon" onClick={onToggleMute} title={muted ? "Ativar sons" : "Silenciar"}>
+            {muted ? <VolumeX className="w-5 h-5 text-muted-foreground" /> : <Volume2 className="w-5 h-5 text-muted-foreground" />}
+          </Button>
+        )}
 
         {/* Notifications */}
         <Button variant="ghost" size="icon" className="relative">

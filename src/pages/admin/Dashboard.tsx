@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { useRole } from "@/contexts/RoleContext";
 import {
@@ -6,18 +6,17 @@ import {
   Clock,
   XCircle,
   Timer,
-  TrendingUp,
   Bike,
   ShoppingBag,
-  ChevronRight,
-  MapPin,
   ClipboardList,
+  AlertTriangle,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { mockOrders, customerTypeData, type MockOrder } from "@/data/mockData";
+import { mockOrders, customerTypeData, type Order, paymentMethodLabel } from "@/data/mockData";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { OrderDetailSheet } from "@/components/admin/OrderDetailSheet";
+import { useNewOrderSound } from "@/hooks/useNewOrderSound";
 
 const statusCards = [
   { label: "Finalizados", value: 42, icon: CheckCircle2, color: "text-success", bg: "bg-success/10", delta: "+5" },
@@ -31,24 +30,27 @@ const topProducts = [
   { name: "Granola extra", qty: 25, max: 45 },
 ];
 
-type OrderTab = "new" | "preparing" | "done";
+type OrderTab = "new" | "preparing" | "delivered";
 
 export default function AdminDashboard() {
   const { restaurantName } = useRole();
   const [activeTab, setActiveTab] = useState<OrderTab>("new");
-  const [selectedOrder, setSelectedOrder] = useState<MockOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [acceptedOrders, setAcceptedOrders] = useState<Set<string>>(new Set());
+
+  const newOrderIds = useMemo(() => mockOrders.filter((o) => o.status === "new").map((o) => o.id), []);
+  const { muted, toggleMute } = useNewOrderSound(newOrderIds);
 
   const ordersByTab = {
     new: mockOrders.filter((o) => o.status === "new"),
     preparing: mockOrders.filter((o) => o.status === "preparing"),
-    done: mockOrders.filter((o) => o.status === "done"),
+    delivered: mockOrders.filter((o) => o.status === "delivered"),
   };
 
   const tabs: { key: OrderTab; label: string; count: number }[] = [
     { key: "new", label: "Novos", count: ordersByTab.new.length },
     { key: "preparing", label: "Em preparo", count: ordersByTab.preparing.length },
-    { key: "done", label: "Finalizados", count: ordersByTab.done.length },
+    { key: "delivered", label: "Finalizados", count: ordersByTab.delivered.length },
   ];
 
   const handleAccept = (orderId: string) => {
@@ -56,14 +58,14 @@ export default function AdminDashboard() {
   };
 
   // Operating hours progress
-  const now = 14.5; // 14:30
+  const now = 14.5;
   const openTime = 10;
   const closeTime = 22;
   const progress = ((now - openTime) / (closeTime - openTime)) * 100;
 
   return (
     <div className="flex flex-col min-h-screen pb-20 md:pb-0">
-      <AdminTopbar title="Tela Inicial" />
+      <AdminTopbar title="Tela Inicial" muted={muted} onToggleMute={toggleMute} />
 
       <div className="flex-1 p-4 md:p-6">
         {/* Greeting */}
@@ -136,26 +138,14 @@ export default function AdminDashboard() {
                 <div className="w-28 h-28">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Pie
-                        data={customerTypeData}
-                        innerRadius={30}
-                        outerRadius={50}
-                        paddingAngle={4}
-                        dataKey="value"
-                        stroke="none"
-                      >
+                      <Pie data={customerTypeData} innerRadius={30} outerRadius={50} paddingAngle={4} dataKey="value" stroke="none">
                         {customerTypeData.map((entry, i) => (
                           <Cell key={i} fill={entry.color} />
                         ))}
                       </Pie>
                       <Tooltip
                         formatter={(value: number) => [`${value}%`, ""]}
-                        contentStyle={{
-                          backgroundColor: "hsl(var(--card))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
+                        contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
@@ -185,10 +175,7 @@ export default function AdminDashboard() {
                         <span className="text-sm font-semibold text-foreground ml-2">{p.qty}</span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-primary/70"
-                          style={{ width: `${(p.qty / p.max) * 100}%` }}
-                        />
+                        <div className="h-full rounded-full bg-primary/70" style={{ width: `${(p.qty / p.max) * 100}%` }} />
                       </div>
                     </div>
                   </div>
@@ -215,18 +202,11 @@ export default function AdminDashboard() {
                     onClick={() => setActiveTab(tab.key)}
                     className={cn(
                       "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-medium transition-all",
-                      activeTab === tab.key
-                        ? "bg-card text-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
+                      activeTab === tab.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {tab.label}
-                    <span
-                      className={cn(
-                        "text-xs px-1.5 py-0.5 rounded-full",
-                        activeTab === tab.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
-                      )}
-                    >
+                    <span className={cn("text-xs px-1.5 py-0.5 rounded-full", activeTab === tab.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
                       {tab.count}
                     </span>
                   </button>
@@ -243,6 +223,7 @@ export default function AdminDashboard() {
                 )}
                 {ordersByTab[activeTab].map((order) => {
                   const accepted = acceptedOrders.has(order.id);
+                  const showValues = accepted || order.status !== "new";
                   return (
                     <div
                       key={order.id}
@@ -259,58 +240,45 @@ export default function AdminDashboard() {
                           {order.isRecurring ? "Cliente recorrente" : "Novo cliente"}
                         </span>
                         <span className="status-badge-neutral">
-                          {order.type === "delivery" ? (
-                            <><Bike className="w-3 h-3" /> Entrega</>
-                          ) : (
-                            <><ShoppingBag className="w-3 h-3" /> Retirada</>
-                          )}
+                          {order.type === "delivery" ? <><Bike className="w-3 h-3" /> Entrega</> : <><ShoppingBag className="w-3 h-3" /> Retirada</>}
                         </span>
                       </div>
 
                       <p className="text-sm text-muted-foreground mb-2">
-                        {order.items.map((it) => `${it.qty}× ${it.name}`).join(" · ")}
+                        {order.items.map((it) => `${it.quantity}× ${it.productName}`).join(" · ")}
                       </p>
 
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className={order.paymentStatus === "paid" ? "status-badge-success" : "status-badge-warning"}>
-                            {order.paymentStatus === "paid" ? "Pago" : "Cobrar na " + (order.type === "delivery" ? "entrega" : "retirada")}
-                          </span>
-                          <span className="text-sm font-semibold text-foreground">
-                            R$ {order.total.toFixed(2)}
-                          </span>
+                      {/* Only show values after acceptance */}
+                      {showValues ? (
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className={order.payment.status === "approved" ? "status-badge-success" : "status-badge-warning"}>
+                              {order.payment.status === "approved" ? "Pago" : "Cobrar na " + (order.type === "delivery" ? "entrega" : "retirada")}
+                            </span>
+                            <span className="text-sm font-semibold text-foreground">
+                              R$ {order.total.toFixed(2)}
+                            </span>
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs text-warning">
+                          <AlertTriangle className="w-3 h-3" />
+                          <span>Aceite para ver valores</span>
+                        </div>
+                      )}
 
                       {order.status === "new" && !accepted && (
                         <div className="flex gap-2 mt-3">
-                          <Button
-                            size="sm"
-                            className="flex-1"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAccept(order.id);
-                            }}
-                          >
+                          <Button size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); handleAccept(order.id); }}>
                             Aceitar pedido
                           </Button>
-                          <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                            onClick={(e) => e.stopPropagation()}
-                          >
+                          <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>
                             Recusar
                           </Button>
                         </div>
                       )}
 
-                      {order.status === "new" && accepted && (
-                        <div className="mt-3">
-                          <Button size="sm" className="w-full" variant="outline">
-                            {order.type === "delivery" ? "Despachar pedido" : "Pedido entregue"}
-                          </Button>
-                        </div>
-                      )}
-
-                      {order.status === "preparing" && (
+                      {(order.status === "preparing" || (order.status === "new" && accepted)) && (
                         <div className="mt-3">
                           <Button size="sm" className="w-full" variant="outline">
                             {order.type === "delivery" ? "Despachar pedido" : "Pedido entregue"}
@@ -327,126 +295,13 @@ export default function AdminDashboard() {
       </div>
 
       {/* Order Detail Sheet */}
-      <Sheet open={!!selectedOrder} onOpenChange={() => setSelectedOrder(null)}>
-        <SheetContent className="w-full sm:max-w-md overflow-y-auto">
-          {selectedOrder && (
-            <>
-              <SheetHeader>
-                <SheetTitle className="flex items-center justify-between">
-                  <span>Pedido {selectedOrder.number}</span>
-                  <span
-                    className={cn(
-                      "status-badge",
-                      selectedOrder.status === "new" && !acceptedOrders.has(selectedOrder.id)
-                        ? "status-badge-warning"
-                        : selectedOrder.status === "preparing" || acceptedOrders.has(selectedOrder.id)
-                        ? "status-badge-info"
-                        : selectedOrder.status === "done"
-                        ? "status-badge-success"
-                        : "status-badge-danger"
-                    )}
-                  >
-                    {selectedOrder.status === "new" && !acceptedOrders.has(selectedOrder.id)
-                      ? "Pendente"
-                      : selectedOrder.status === "preparing" || acceptedOrders.has(selectedOrder.id)
-                      ? "Em preparo"
-                      : selectedOrder.status === "done"
-                      ? "Finalizado"
-                      : "Cancelado"}
-                  </span>
-                </SheetTitle>
-              </SheetHeader>
-
-              <div className="mt-6 space-y-6">
-                {/* If not accepted, show alert */}
-                {selectedOrder.status === "new" && !acceptedOrders.has(selectedOrder.id) && (
-                  <div className="p-3 rounded-lg bg-warning/10 border border-warning/20 text-sm text-warning">
-                    Aceite o pedido para visualizar os dados completos do cliente.
-                    <p className="text-xs mt-1 opacity-80">Você tem 5 minutos para aceitar.</p>
-                  </div>
-                )}
-
-                {/* Time */}
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="w-4 h-4" />
-                  <span>há {selectedOrder.minutesAgo} min</span>
-                </div>
-
-                {/* Customer */}
-                <div>
-                  <h4 className="text-xs font-medium text-muted-foreground mb-1">Cliente</h4>
-                  <p className="text-sm font-medium text-foreground">{selectedOrder.customerName}</p>
-                </div>
-
-                {/* Address */}
-                {selectedOrder.address && (acceptedOrders.has(selectedOrder.id) || selectedOrder.status !== "new") && (
-                  <div>
-                    <h4 className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> Endereço
-                    </h4>
-                    <p className="text-sm text-foreground">
-                      {selectedOrder.address.street}, {selectedOrder.address.number}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {selectedOrder.address.neighborhood} · CEP {selectedOrder.address.cep}
-                    </p>
-                    {selectedOrder.address.reference && (
-                      <p className="text-xs text-muted-foreground mt-0.5">Ref: {selectedOrder.address.reference}</p>
-                    )}
-                  </div>
-                )}
-
-                {/* Items */}
-                <div>
-                  <h4 className="text-xs font-medium text-muted-foreground mb-2">Itens</h4>
-                  <div className="space-y-2">
-                    {selectedOrder.items.map((item, i) => (
-                      <div key={i} className="flex items-center justify-between text-sm">
-                        <span className="text-foreground">
-                          {item.qty}× {item.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Payment */}
-                <div>
-                  <h4 className="text-xs font-medium text-muted-foreground mb-1">Pagamento</h4>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-foreground capitalize">
-                      {selectedOrder.paymentMethod === "pix" ? "Pix" : selectedOrder.paymentMethod === "card" ? "Cartão" : "Dinheiro"}
-                    </span>
-                    <span className={selectedOrder.paymentStatus === "paid" ? "status-badge-success" : "status-badge-warning"}>
-                      {selectedOrder.paymentStatus === "paid" ? "Pago" : "Cobrar do cliente"}
-                    </span>
-                  </div>
-                  <p className="text-lg font-bold text-foreground mt-1">R$ {selectedOrder.total.toFixed(2)}</p>
-                </div>
-
-                {/* Actions */}
-                <div className="pt-4 border-t border-border space-y-2">
-                  {selectedOrder.status === "new" && !acceptedOrders.has(selectedOrder.id) && (
-                    <Button className="w-full" onClick={() => handleAccept(selectedOrder.id)}>
-                      Aceitar pedido
-                    </Button>
-                  )}
-                  {(selectedOrder.status === "preparing" || acceptedOrders.has(selectedOrder.id)) && (
-                    <Button className="w-full">
-                      {selectedOrder.type === "delivery" ? "Despachar pedido" : "Pedido entregue"}
-                    </Button>
-                  )}
-                  {selectedOrder.status !== "done" && selectedOrder.status !== "canceled" && (
-                    <Button variant="outline" className="w-full text-destructive border-destructive/30 hover:bg-destructive/10">
-                      Cancelar pedido
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+      <OrderDetailSheet
+        order={selectedOrder}
+        open={!!selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        accepted={selectedOrder ? acceptedOrders.has(selectedOrder.id) : false}
+        onAccept={handleAccept}
+      />
     </div>
   );
 }
