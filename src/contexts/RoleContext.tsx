@@ -1,25 +1,27 @@
 import React, { createContext, useContext, useState } from "react";
-
-export type UserRole = "super_admin" | "restaurant_owner";
+import type { UserRole } from "@/data/mockData";
 
 interface RoleContextType {
   role: UserRole;
   setRole: (role: UserRole) => void;
   restaurantName: string;
+  restaurantId: string;
 }
 
 const RoleContext = createContext<RoleContextType>({
-  role: "super_admin",
+  role: "ADMIN",
   setRole: () => {},
   restaurantName: "Açaí da Vila",
+  restaurantId: "r1",
 });
 
 export const RoleProvider = ({ children }: { children: React.ReactNode }) => {
-  const [role, setRole] = useState<UserRole>("super_admin");
+  const [role, setRole] = useState<UserRole>("ADMIN");
   const restaurantName = "Açaí da Vila";
+  const restaurantId = "r1";
 
   return (
-    <RoleContext.Provider value={{ role, setRole, restaurantName }}>
+    <RoleContext.Provider value={{ role, setRole, restaurantName, restaurantId }}>
       {children}
     </RoleContext.Provider>
   );

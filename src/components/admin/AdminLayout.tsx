@@ -36,11 +36,9 @@ export function AdminLayout() {
   const isActive = (path: string) =>
     path === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(path);
 
-  const allItems = role === "super_admin" ? [...mainNavItems, ...superAdminItems] : mainNavItems;
-
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <AdminSidebar />
+      <AdminSidebar variant="admin" />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Outlet />
@@ -65,7 +63,7 @@ export function AdminLayout() {
               </Link>
             );
           })}
-          {role === "super_admin" && (
+          {role === "ADMIN" && (
             <button
               onClick={() => setMobileMenuOpen(true)}
               className="flex flex-col items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
