@@ -93,9 +93,12 @@ export default function Cardapio() {
     updated[groupIdx].options = updated[groupIdx].options.filter((_, i) => i !== optIdx);
     setOptionGroups(updated);
   };
-  const updateOption = (groupIdx: number, optIdx: number, field: "name" | "price", value: any) => {
+  const updateOption = (groupIdx: number, optIdx: number, field: "name" | "price", value: string | number) => {
     const updated = [...optionGroups];
-    updated[groupIdx].options[optIdx][field] = value;
+    const opt = { ...updated[groupIdx].options[optIdx] };
+    if (field === "name") opt.name = value as string;
+    else opt.price = value as number;
+    updated[groupIdx].options[optIdx] = opt;
     setOptionGroups(updated);
   };
 
