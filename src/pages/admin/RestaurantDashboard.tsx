@@ -1,18 +1,14 @@
+// This is the operational restaurant dashboard — moved from the old Dashboard.tsx
+// It stays as the home for /painel/:slug routes
+
 import { useState, useMemo } from "react";
 import { AdminTopbar } from "@/components/admin/AdminTopbar";
 import { useRole } from "@/contexts/RoleContext";
 import {
-  CheckCircle2,
-  Clock,
-  XCircle,
-  Timer,
-  Bike,
-  ShoppingBag,
-  ClipboardList,
-  AlertTriangle,
+  CheckCircle2, Clock, XCircle, Timer, Bike, ShoppingBag, ClipboardList, AlertTriangle,
 } from "lucide-react";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
-import { mockOrders, customerTypeData, type Order, paymentMethodLabel } from "@/data/mockData";
+import { mockOrders, customerTypeData, type Order } from "@/data/mockData";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { OrderDetailSheet } from "@/components/admin/OrderDetailSheet";
@@ -32,7 +28,7 @@ const topProducts = [
 
 type OrderTab = "new" | "preparing" | "delivered";
 
-export default function AdminDashboard() {
+export default function RestaurantDashboard() {
   const { restaurantName } = useRole();
   const [activeTab, setActiveTab] = useState<OrderTab>("new");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -57,7 +53,6 @@ export default function AdminDashboard() {
     setAcceptedOrders((prev) => new Set([...prev, orderId]));
   };
 
-  // Operating hours progress
   const now = 14.5;
   const openTime = 10;
   const closeTime = 22;
@@ -68,7 +63,6 @@ export default function AdminDashboard() {
       <AdminTopbar title="Tela Inicial" muted={muted} onToggleMute={toggleMute} />
 
       <div className="flex-1 p-4 md:p-6">
-        {/* Greeting */}
         <div className="mb-6">
           <h2 className="text-xl md:text-2xl font-semibold text-foreground">
             Olá, {restaurantName} 👋
@@ -77,9 +71,8 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-          {/* LEFT SIDE — Metrics */}
+          {/* LEFT — Metrics */}
           <div className="xl:col-span-5 space-y-5">
-            {/* Operating Hours */}
             <div className="admin-card p-5">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold text-foreground">Horário de funcionamento</h3>
@@ -89,19 +82,14 @@ export default function AdminDashboard() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
-                <span>10:00</span>
-                <span>22:00</span>
+                <span>10:00</span><span>22:00</span>
               </div>
               <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary/80 to-primary transition-all"
-                  style={{ width: `${Math.min(progress, 100)}%` }}
-                />
+                <div className="h-full rounded-full bg-gradient-to-r from-primary/80 to-primary transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
               </div>
               <p className="text-xs text-muted-foreground mt-2">Agora: 14:30</p>
             </div>
 
-            {/* Order Status Summary */}
             <div className="grid grid-cols-3 gap-3">
               {statusCards.map((card) => (
                 <div key={card.label} className="admin-card p-4">
@@ -117,7 +105,6 @@ export default function AdminDashboard() {
               ))}
             </div>
 
-            {/* Avg Prep Time */}
             <div className="admin-card p-5">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-lg bg-info/10 flex items-center justify-center">
@@ -131,7 +118,6 @@ export default function AdminDashboard() {
               <p className="text-xs text-muted-foreground mt-2">Baseado nos últimos 50 pedidos</p>
             </div>
 
-            {/* Customers Donut */}
             <div className="admin-card p-5">
               <h3 className="text-sm font-semibold text-foreground mb-4">Clientes</h3>
               <div className="flex items-center gap-6">
@@ -139,14 +125,9 @@ export default function AdminDashboard() {
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie data={customerTypeData} innerRadius={30} outerRadius={50} paddingAngle={4} dataKey="value" stroke="none">
-                        {customerTypeData.map((entry, i) => (
-                          <Cell key={i} fill={entry.color} />
-                        ))}
+                        {customerTypeData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
                       </Pie>
-                      <Tooltip
-                        formatter={(value: number) => [`${value}%`, ""]}
-                        contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }}
-                      />
+                      <Tooltip formatter={(value: number) => [`${value}%`, ""]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
@@ -162,7 +143,6 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Top Products */}
             <div className="admin-card p-5">
               <h3 className="text-sm font-semibold text-foreground mb-4">Top produtos hoje</h3>
               <div className="space-y-3">
@@ -184,7 +164,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* RIGHT SIDE — Orders */}
+          {/* RIGHT — Orders */}
           <div className="xl:col-span-7">
             <div className="admin-card p-5">
               <div className="flex items-center justify-between mb-4">
@@ -194,7 +174,6 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Tabs */}
               <div className="flex gap-1 p-1 bg-secondary rounded-lg mb-4">
                 {tabs.map((tab) => (
                   <button
@@ -213,7 +192,6 @@ export default function AdminDashboard() {
                 ))}
               </div>
 
-              {/* Order list */}
               <div className="space-y-3 max-h-[calc(100vh-320px)] overflow-y-auto pr-1">
                 {ordersByTab[activeTab].length === 0 && (
                   <div className="text-center py-12 text-muted-foreground">
@@ -225,16 +203,11 @@ export default function AdminDashboard() {
                   const accepted = acceptedOrders.has(order.id);
                   const showValues = accepted || order.status !== "new";
                   return (
-                    <div
-                      key={order.id}
-                      className="admin-card p-4 cursor-pointer hover:shadow-md transition-shadow"
-                      onClick={() => setSelectedOrder(order)}
-                    >
+                    <div key={order.id} className="admin-card p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setSelectedOrder(order)}>
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-bold text-foreground">{order.number}</span>
                         <span className="text-xs text-muted-foreground">há {order.minutesAgo} min</span>
                       </div>
-
                       <div className="flex flex-wrap gap-1.5 mb-2">
                         <span className={order.isRecurring ? "status-badge-info" : "status-badge-neutral"}>
                           {order.isRecurring ? "Cliente recorrente" : "Novo cliente"}
@@ -243,41 +216,29 @@ export default function AdminDashboard() {
                           {order.type === "delivery" ? <><Bike className="w-3 h-3" /> Entrega</> : <><ShoppingBag className="w-3 h-3" /> Retirada</>}
                         </span>
                       </div>
-
                       <p className="text-sm text-muted-foreground mb-2">
                         {order.items.map((it) => `${it.quantity}× ${it.productName}`).join(" · ")}
                       </p>
-
-                      {/* Only show values after acceptance */}
                       {showValues ? (
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <span className={order.payment.status === "approved" ? "status-badge-success" : "status-badge-warning"}>
                               {order.payment.status === "approved" ? "Pago" : "Cobrar na " + (order.type === "delivery" ? "entrega" : "retirada")}
                             </span>
-                            <span className="text-sm font-semibold text-foreground">
-                              R$ {order.total.toFixed(2)}
-                            </span>
+                            <span className="text-sm font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
                           </div>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5 text-xs text-warning">
-                          <AlertTriangle className="w-3 h-3" />
-                          <span>Aceite para ver valores</span>
+                          <AlertTriangle className="w-3 h-3" /><span>Aceite para ver valores</span>
                         </div>
                       )}
-
                       {order.status === "new" && !accepted && (
                         <div className="flex gap-2 mt-3">
-                          <Button size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); handleAccept(order.id); }}>
-                            Aceitar pedido
-                          </Button>
-                          <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>
-                            Recusar
-                          </Button>
+                          <Button size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); handleAccept(order.id); }}>Aceitar pedido</Button>
+                          <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>Recusar</Button>
                         </div>
                       )}
-
                       {(order.status === "preparing" || (order.status === "new" && accepted)) && (
                         <div className="mt-3">
                           <Button size="sm" className="w-full" variant="outline">
@@ -294,7 +255,6 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* Order Detail Sheet */}
       <OrderDetailSheet
         order={selectedOrder}
         open={!!selectedOrder}

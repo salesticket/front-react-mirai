@@ -1,31 +1,28 @@
-import { useState } from "react";
-import { Outlet, Link, useLocation } from "react-router-dom";
+import { Outlet, Link, useLocation, useParams } from "react-router-dom";
 import {
-  LayoutDashboard,
-  ClipboardList,
-  UtensilsCrossed,
-  DollarSign,
-  Settings,
+  LayoutDashboard, ClipboardList, UtensilsCrossed, DollarSign,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
 
-const painelNavItems = [
-  { label: "Início", icon: LayoutDashboard, path: "/painel" },
-  { label: "Pedidos", icon: ClipboardList, path: "/painel/pedidos" },
-  { label: "Cardápio", icon: UtensilsCrossed, path: "/painel/cardapio" },
-  { label: "Financeiro", icon: DollarSign, path: "/painel/financeiro" },
-];
-
 export function PainelLayout() {
   const location = useLocation();
+  const { slug } = useParams();
+  const basePath = `/painel/${slug}`;
+
+  const painelNavItems = [
+    { label: "Início", icon: LayoutDashboard, path: basePath },
+    { label: "Pedidos", icon: ClipboardList, path: `${basePath}/pedidos` },
+    { label: "Cardápio", icon: UtensilsCrossed, path: `${basePath}/cardapio` },
+    { label: "Financeiro", icon: DollarSign, path: `${basePath}/financeiro` },
+  ];
 
   const isActive = (path: string) =>
-    path === "/painel" ? location.pathname === "/painel" : location.pathname.startsWith(path);
+    path === basePath ? location.pathname === basePath : location.pathname.startsWith(path);
 
   return (
     <div className="flex min-h-screen w-full bg-background">
-      <AdminSidebar variant="painel" />
+      <AdminSidebar variant="painel" basePath={basePath} />
 
       <div className="flex-1 flex flex-col min-w-0">
         <Outlet />

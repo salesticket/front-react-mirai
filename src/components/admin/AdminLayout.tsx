@@ -1,29 +1,19 @@
 import { useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  ClipboardList,
-  UtensilsCrossed,
-  DollarSign,
-  Store,
-  Users,
-  Settings,
-  Menu,
-  X,
+  LayoutDashboard, ClipboardList, DollarSign, Store, Users, Settings, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
-import { useRole } from "@/contexts/RoleContext";
 
 const mainNavItems = [
   { label: "Início", icon: LayoutDashboard, path: "/admin" },
   { label: "Pedidos", icon: ClipboardList, path: "/admin/pedidos" },
-  { label: "Cardápio", icon: UtensilsCrossed, path: "/admin/cardapio" },
+  { label: "Restaurantes", icon: Store, path: "/admin/restaurantes" },
   { label: "Financeiro", icon: DollarSign, path: "/admin/financeiro" },
 ];
 
-const superAdminItems = [
-  { label: "Restaurantes", icon: Store, path: "/admin/restaurantes" },
+const moreItems = [
   { label: "Clientes", icon: Users, path: "/admin/clientes" },
   { label: "Config", icon: Settings, path: "/admin/configuracoes" },
 ];
@@ -31,7 +21,6 @@ const superAdminItems = [
 export function AdminLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
-  const { role } = useRole();
 
   const isActive = (path: string) =>
     path === "/admin" ? location.pathname === "/admin" : location.pathname.startsWith(path);
@@ -63,19 +52,16 @@ export function AdminLayout() {
               </Link>
             );
           })}
-          {role === "ADMIN" && (
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="flex flex-col items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
-            >
-              <Menu className="w-5 h-5" />
-              <span>Mais</span>
-            </button>
-          )}
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="flex flex-col items-center gap-0.5 px-2 py-1 text-xs text-muted-foreground"
+          >
+            <Menu className="w-5 h-5" />
+            <span>Mais</span>
+          </button>
         </div>
       </div>
 
-      {/* Mobile drawer */}
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50">
           <div className="absolute inset-0 bg-foreground/20" onClick={() => setMobileMenuOpen(false)} />
@@ -86,7 +72,7 @@ export function AdminLayout() {
               </button>
             </div>
             <nav className="space-y-1">
-              {superAdminItems.map((item) => (
+              {moreItems.map((item) => (
                 <Link
                   key={item.path}
                   to={item.path}
