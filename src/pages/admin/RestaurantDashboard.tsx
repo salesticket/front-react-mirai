@@ -1,0 +1,267 @@
+// This is the operational restaurant dashboard — moved from the old Dashboard.tsx
+// It stays as the home for /painel/:slug routes
+
+import { useState, useMemo } from "react";
+import { AdminTopbar } from "@/components/admin/AdminTopbar";
+import { useRole } from "@/contexts/RoleContext";
+import {
+  CheckCircle2, Clock, XCircle, Timer, Bike, ShoppingBag, ClipboardList, AlertTriangle,
+} from "lucide-react";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { mockOrders, customerTypeData, type Order } from "@/data/mockData";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { OrderDetailSheet } from "@/components/admin/OrderDetailSheet";
+import { useNewOrderSound } from "@/hooks/useNewOrderSound";
+
+const statusCards = [
+  { label: "Finalizados", value: 42, icon: CheckCircle2, color: "text-success", bg: "bg-success/10", delta: "+5" },
+  { label: "Em preparo", value: 8, icon: Clock, color: "text-warning", bg: "bg-warning/10", delta: "+2" },
+  { label: "Cancelados", value: 3, icon: XCircle, color: "text-destructive", bg: "bg-destructive/10", delta: "-1" },
+];
+
+const topProducts = [
+  { name: "Açaí 500ml", qty: 38, max: 45 },
+  { name: "Açaí 300ml", qty: 32, max: 45 },
+  { name: "Granola extra", qty: 25, max: 45 },
+];
+
+type OrderTab = "new" | "preparing" | "delivered";
+
+export default function RestaurantDashboard() {
+  const { restaurantName } = useRole();
+  const [activeTab, setActiveTab] = useState<OrderTab>("new");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [acceptedOrders, setAcceptedOrders] = useState<Set<string>>(new Set());
+
+  const newOrderIds = useMemo(() => mockOrders.filter((o) => o.status === "new").map((o) => o.id), []);
+  const { muted, toggleMute } = useNewOrderSound(newOrderIds);
+
+  const ordersByTab = {
+    new: mockOrders.filter((o) => o.status === "new"),
+    preparing: mockOrders.filter((o) => o.status === "preparing"),
+    delivered: mockOrders.filter((o) => o.status === "delivered"),
+  };
+
+  const tabs: { key: OrderTab; label: string; count: number }[] = [
+    { key: "new", label: "Novos", count: ordersByTab.new.length },
+    { key: "preparing", label: "Em preparo", count: ordersByTab.preparing.length },
+    { key: "delivered", label: "Finalizados", count: ordersByTab.delivered.length },
+  ];
+
+  const handleAccept = (orderId: string) => {
+    setAcceptedOrders((prev) => new Set([...prev, orderId]));
+  };
+
+  const now = 14.5;
+  const openTime = 10;
+  const closeTime = 22;
+  const progress = ((now - openTime) / (closeTime - openTime)) * 100;
+
+  return (
+    <div className="flex flex-col min-h-screen pb-20 md:pb-0">
+      <AdminTopbar title="Tela Inicial" muted={muted} onToggleMute={toggleMute} />
+
+      <div className="flex-1 p-4 md:p-6">
+        <div className="mb-6">
+          <h2 className="text-xl md:text-2xl font-semibold text-foreground">
+            Olá, {restaurantName} 👋
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">Aqui está o resumo do seu dia</p>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          {/* LEFT — Metrics */}
+          <div className="xl:col-span-5 space-y-5">
+            <div className="admin-card p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold text-foreground">Horário de funcionamento</h3>
+                <span className="status-badge-success">
+                  <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-dot" />
+                  Aberto
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
+                <span>10:00</span><span>22:00</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-primary/80 to-primary transition-all" style={{ width: `${Math.min(progress, 100)}%` }} />
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">Agora: 14:30</p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {statusCards.map((card) => (
+                <div key={card.label} className="admin-card p-4">
+                  <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center mb-2", card.bg)}>
+                    <card.icon className={cn("w-4 h-4", card.color)} />
+                  </div>
+                  <p className="text-xl font-bold text-foreground">{card.value}</p>
+                  <p className="text-xs text-muted-foreground">{card.label}</p>
+                  <span className={cn("text-xs font-medium mt-1 inline-block", card.value > 5 ? "text-success" : "text-muted-foreground")}>
+                    {card.delta} vs ontem
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="admin-card p-5">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-info/10 flex items-center justify-center">
+                  <Timer className="w-5 h-5 text-info" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-foreground">20 min</p>
+                  <p className="text-xs text-muted-foreground">Tempo médio de preparo</p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">Baseado nos últimos 50 pedidos</p>
+            </div>
+
+            <div className="admin-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Clientes</h3>
+              <div className="flex items-center gap-6">
+                <div className="w-28 h-28">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie data={customerTypeData} innerRadius={30} outerRadius={50} paddingAngle={4} dataKey="value" stroke="none">
+                        {customerTypeData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
+                      </Pie>
+                      <Tooltip formatter={(value: number) => [`${value}%`, ""]} contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="space-y-3">
+                  {customerTypeData.map((item) => (
+                    <div key={item.name} className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                      <span className="text-sm text-foreground">{item.name}</span>
+                      <span className="text-sm font-semibold text-foreground ml-auto">{item.value}%</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-card p-5">
+              <h3 className="text-sm font-semibold text-foreground mb-4">Top produtos hoje</h3>
+              <div className="space-y-3">
+                {topProducts.map((p, i) => (
+                  <div key={p.name} className="flex items-center gap-3">
+                    <span className="text-xs font-bold text-muted-foreground w-4">{i + 1}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm text-foreground truncate">{p.name}</span>
+                        <span className="text-sm font-semibold text-foreground ml-2">{p.qty}</span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-secondary overflow-hidden">
+                        <div className="h-full rounded-full bg-primary/70" style={{ width: `${(p.qty / p.max) * 100}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT — Orders */}
+          <div className="xl:col-span-7">
+            <div className="admin-card p-5">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">Pedidos hoje</h3>
+                  <span className="status-badge-neutral">{mockOrders.length}</span>
+                </div>
+              </div>
+
+              <div className="flex gap-1 p-1 bg-secondary rounded-lg mb-4">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={cn(
+                      "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-sm font-medium transition-all",
+                      activeTab === tab.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {tab.label}
+                    <span className={cn("text-xs px-1.5 py-0.5 rounded-full", activeTab === tab.key ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>
+                      {tab.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="space-y-3 max-h-[calc(100vh-320px)] overflow-y-auto pr-1">
+                {ordersByTab[activeTab].length === 0 && (
+                  <div className="text-center py-12 text-muted-foreground">
+                    <ClipboardList className="w-10 h-10 mx-auto mb-2 opacity-40" />
+                    <p className="text-sm">Nenhum pedido nesta categoria</p>
+                  </div>
+                )}
+                {ordersByTab[activeTab].map((order) => {
+                  const accepted = acceptedOrders.has(order.id);
+                  const showValues = accepted || order.status !== "new";
+                  return (
+                    <div key={order.id} className="admin-card p-4 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setSelectedOrder(order)}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm font-bold text-foreground">{order.number}</span>
+                        <span className="text-xs text-muted-foreground">há {order.minutesAgo} min</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5 mb-2">
+                        <span className={order.isRecurring ? "status-badge-info" : "status-badge-neutral"}>
+                          {order.isRecurring ? "Cliente recorrente" : "Novo cliente"}
+                        </span>
+                        <span className="status-badge-neutral">
+                          {order.type === "delivery" ? <><Bike className="w-3 h-3" /> Entrega</> : <><ShoppingBag className="w-3 h-3" /> Retirada</>}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {order.items.map((it) => `${it.quantity}× ${it.productName}`).join(" · ")}
+                      </p>
+                      {showValues ? (
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className={order.payment.status === "approved" ? "status-badge-success" : "status-badge-warning"}>
+                              {order.payment.status === "approved" ? "Pago" : "Cobrar na " + (order.type === "delivery" ? "entrega" : "retirada")}
+                            </span>
+                            <span className="text-sm font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1.5 text-xs text-warning">
+                          <AlertTriangle className="w-3 h-3" /><span>Aceite para ver valores</span>
+                        </div>
+                      )}
+                      {order.status === "new" && !accepted && (
+                        <div className="flex gap-2 mt-3">
+                          <Button size="sm" className="flex-1" onClick={(e) => { e.stopPropagation(); handleAccept(order.id); }}>Aceitar pedido</Button>
+                          <Button size="sm" variant="outline" className="text-destructive border-destructive/30 hover:bg-destructive/10" onClick={(e) => e.stopPropagation()}>Recusar</Button>
+                        </div>
+                      )}
+                      {(order.status === "preparing" || (order.status === "new" && accepted)) && (
+                        <div className="mt-3">
+                          <Button size="sm" className="w-full" variant="outline">
+                            {order.type === "delivery" ? "Despachar pedido" : "Pedido entregue"}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <OrderDetailSheet
+        order={selectedOrder}
+        open={!!selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        accepted={selectedOrder ? acceptedOrders.has(selectedOrder.id) : false}
+        onAccept={handleAccept}
+      />
+    </div>
+  );
+}
