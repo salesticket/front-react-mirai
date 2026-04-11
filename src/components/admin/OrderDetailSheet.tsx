@@ -89,6 +89,14 @@ export function OrderDetailSheet({ order, open, onClose, accepted, onAccept }: O
             </span>
           </div>
 
+          {/* Delivery zone */}
+          {order.type === "delivery" && order.deliveryZoneName && isAccepted && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Zona de entrega:</span>
+              <span className="status-badge-neutral text-xs">{order.deliveryZoneName}</span>
+            </div>
+          )}
+
           {/* Address (only after acceptance for delivery) */}
           {order.address && isAccepted && (
             <div>

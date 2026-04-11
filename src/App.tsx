@@ -17,6 +17,7 @@ import RestaurantDashboard from "./pages/admin/RestaurantDashboard";
 import Pedidos from "./pages/admin/Pedidos";
 import Cardapio from "./pages/admin/Cardapio";
 import Financeiro from "./pages/admin/Financeiro";
+import Delivery from "./pages/admin/Delivery";
 import Restaurantes from "./pages/admin/Restaurantes";
 import Clientes from "./pages/admin/Clientes";
 import Configuracoes from "./pages/admin/Configuracoes";
@@ -65,6 +66,7 @@ const App = () => (
                   <Route index element={<RestaurantDashboard />} />
                   <Route path="pedidos" element={<Pedidos />} />
                   <Route path="cardapio" element={<Cardapio />} />
+                  <Route path="delivery" element={<Delivery />} />
                   <Route path="financeiro" element={<Financeiro />} />
                   <Route path="configuracoes" element={<Configuracoes />} />
                 </Route>

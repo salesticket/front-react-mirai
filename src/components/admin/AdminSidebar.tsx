@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, ClipboardList, DollarSign, Store, Users, Settings, ChevronLeft, ChevronRight, UtensilsCrossed,
+  LayoutDashboard, ClipboardList, DollarSign, Store, Users, Settings, ChevronLeft, ChevronRight, UtensilsCrossed, Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,7 @@ const painelNavItems = [
   { label: "Tela Inicial", icon: LayoutDashboard, path: "" },
   { label: "Pedidos", icon: ClipboardList, path: "/pedidos" },
   { label: "Cardápio", icon: UtensilsCrossed, path: "/cardapio" },
+  { label: "Delivery", icon: Truck, path: "/delivery" },
   { label: "Financeiro", icon: DollarSign, path: "/financeiro" },
 ];
 
