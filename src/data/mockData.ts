@@ -189,6 +189,7 @@ export const mockOrders: Order[] = [
     createdAt: "2024-01-15T14:30:00",
     minutesAgo: 3,
     restaurantId: "r1",
+    deliveryZoneName: "Centro",
     address: { street: "Rua das Flores", number: "245", neighborhood: "Centro", city: "São Paulo", cep: "01001-000", reference: "Próximo à padaria" },
   },
   {
@@ -234,6 +235,7 @@ export const mockOrders: Order[] = [
     preparingAt: "2024-01-15T14:22:00",
     minutesAgo: 15,
     restaurantId: "r1",
+    deliveryZoneName: "Zona Norte",
     address: { street: "Av. Brasil", number: "1200", neighborhood: "Jardim América", city: "São Paulo", cep: "01430-000" },
   },
   {
@@ -257,6 +259,7 @@ export const mockOrders: Order[] = [
     deliveredAt: "2024-01-15T14:20:00",
     minutesAgo: 45,
     restaurantId: "r1",
+    deliveryZoneName: "Centro",
     address: { street: "Rua Augusta", number: "500", neighborhood: "Consolação", city: "São Paulo", cep: "01304-000" },
   },
   {
@@ -299,6 +302,7 @@ export const mockOrders: Order[] = [
     createdAt: "2024-01-15T13:15:00",
     minutesAgo: 80,
     restaurantId: "r1",
+    deliveryZoneName: "Zona Sul",
     address: { street: "Rua Vergueiro", number: "800", neighborhood: "Liberdade", city: "São Paulo", cep: "01504-000" },
   },
 ];
