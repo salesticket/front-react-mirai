@@ -114,6 +114,18 @@ export interface OrderAddress {
   reference?: string;
 }
 
+export interface DeliveryZone {
+  id: string;
+  name: string;
+  deliveryFee: number;
+  deliveryTimeMin?: number;
+  deliveryTimeMax?: number;
+  isActive: boolean;
+  restaurantId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Order {
   id: string;
   number: string;
@@ -127,6 +139,7 @@ export interface Order {
   items: OrderProduct[];
   subtotal: number;
   deliveryFee: number;
+  deliveryZoneName?: string;
   total: number;
   payment: Payment;
   notes?: string;
