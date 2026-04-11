@@ -1,6 +1,6 @@
 import { Outlet, Link, useLocation, useParams } from "react-router-dom";
 import {
-  LayoutDashboard, ClipboardList, UtensilsCrossed, DollarSign,
+  LayoutDashboard, ClipboardList, UtensilsCrossed, DollarSign, Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminSidebar } from "./AdminSidebar";
@@ -14,6 +14,7 @@ export function PainelLayout() {
     { label: "Início", icon: LayoutDashboard, path: basePath },
     { label: "Pedidos", icon: ClipboardList, path: `${basePath}/pedidos` },
     { label: "Cardápio", icon: UtensilsCrossed, path: `${basePath}/cardapio` },
+    { label: "Delivery", icon: Truck, path: `${basePath}/delivery` },
     { label: "Financeiro", icon: DollarSign, path: `${basePath}/financeiro` },
   ];
 
